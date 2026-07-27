@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>To-Do REST API — Beginner's Technical Guide</title>
+<style>
+  :root { --ink:#1a1a2e; --muted:#555; --accent:#2563eb; --line:#e2e8f0;
+          --code-bg:#f6f8fa; --note:#eef6ff; --warn:#fff7ed; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; color: var(--ink);
+         line-height: 1.6; max-width: 820px; margin: 0 auto; padding: 40px 28px; }
+  h1 { font-size: 30px; margin: 0 0 4px; }
+  h2 { font-size: 22px; margin: 34px 0 10px; padding-top: 14px;
+       border-top: 2px solid var(--line); color: var(--accent); }
+  h3 { font-size: 17px; margin: 20px 0 6px; }
+  p, li { font-size: 15px; }
+  .sub { color: var(--muted); font-size: 15px; margin-top: 0; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+         font-family: "Consolas", monospace; font-size: 13.5px; }
+  pre { background: var(--code-bg); border: 1px solid var(--line);
+        border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-size: 13px; }
+  pre code { background: none; padding: 0; }
+  .note { background: var(--note); border-left: 4px solid var(--accent);
+          padding: 10px 14px; border-radius: 4px; margin: 14px 0; }
+  .warn { background: var(--warn); border-left: 4px solid #ea580c;
+          padding: 10px 14px; border-radius: 4px; margin: 14px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 7px 10px; text-align: left; }
+  th { background: #f1f5f9; }
+  .flow { font-family: "Consolas", monospace; background: var(--code-bg);
+          border: 1px solid var(--line); border-radius: 6px; padding: 16px;
+          white-space: pre; font-size: 13px; line-height: 1.4; }
+  .step { background: var(--accent); color: #fff; border-radius: 50%;
+          display: inline-block; width: 26px; height: 26px; text-align: center;
+          line-height: 26px; font-weight: bold; margin-right: 8px; font-size: 14px; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .toc li { margin: 3px 0; }
+  footer { margin-top: 40px; padding-top: 14px; border-top: 2px solid var(--line);
+           color: var(--muted); font-size: 13px; }
+  @media print {
+    body { padding: 0; max-width: 100%; }
+    h2 { page-break-after: avoid; }
+    pre, .flow, table { page-break-inside: avoid; }
+    a { color: var(--ink); text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+
+<h1>To-Do REST API</h1>
+<p class="sub">A Beginner's Technical Guide — what this project is, how it works, and how to build it from scratch.</p>
+
+<div class="note">
+<strong>Who this is for:</strong> someone who knows a little Python and wants to understand
+what a "web API" really is by building a small, real one. No prior web experience needed.
+Every step explains the <em>why</em>, not just the <em>what</em>.
+</div>
+
+<h2>Contents</h2>
+<ol class="toc">
+  <li><a href="#what">What is this project?</a></li>
+  <li><a href="#api">What is an API (and a REST API)?</a></li>
+  <li><a href="#fastapi">What is FastAPI, and why use it?</a></li>
+  <li><a href="#bigpicture">The big picture: how one request flows</a></li>
+  <li><a href="#prereq">Before you start (prerequisites)</a></li>
+  <li><a href="#build">Build it from scratch, step by step</a></li>
+  <li><a href="#run">Run it and try it out</a></li>
+  <li><a href="#concepts">Where each Python concept shows up</a></li>
+  <li><a href="#errors">Common errors and how to fix them</a></li>
+  <li><a href="#next">What to build next</a></li>
+</ol>
+
+<h2 id="what">1. What is this project?</h2>
+<p>
+This project is a <strong>To-Do list service</strong>. It doesn't have a screen or buttons.
+Instead, it's a <strong>program that other programs talk to</strong> over the internet (or your
+own computer) to create, read, update, and delete to-do tasks.
+</p>
+<p>
+Think of it as the "engine" behind a to-do app. A phone app or a website would be the
+"face"; this project is the part that actually stores the tasks and enforces the rules.
+That engine is called an <strong>API</strong>.
+</p>
+
+<h2 id="api">2. What is an API (and a REST API)?</h2>
+<p>
+<strong>API</strong> stands for <em>Application Programming Interface</em>. It's just a set of
+agreed-upon "doors" (called <em>endpoints</em>) that a program opens so other programs can ask
+it to do things.
+</p>
+<div class="note">
+<strong>Restaurant analogy.</strong> You (a program) sit at a table. The <em>menu</em> is the API —
+it lists what you can order. The <em>waiter</em> takes your order to the kitchen and brings food
+back. You never enter the kitchen; you just use the menu and the waiter. An API is that menu +
+waiter for software.
+</div>
+<p>
+<strong>REST</strong> is a popular <em>style</em> for designing that menu. Its main idea: you act
+on <em>things</em> (here, "tasks") using standard HTTP <em>verbs</em>:
+</p>
+<table>
+  <tr><th>Verb</th><th>Means</th><th>Example here</th></tr>
+  <tr><td><code>GET</code></td><td>Read / fetch</td><td>Get all tasks, or one task</td></tr>
+  <tr><td><code>POST</code></td><td>Create</td><td>Add a new task</td></tr>
+  <tr><td><code>PATCH</code></td><td>Partly update</td><td>Change a task's title</td></tr>
+  <tr><td><code>DELETE</code></td><td>Remove</td><td>Delete a task</td></tr>
+</table>
+<p>
+Each "thing" lives at an <em>address</em> (a URL). For example <code>/tasks</code> is the whole
+list, and <code>/tasks/abc123</code> is one specific task.
+</p>
+
+<h2 id="fastapi">3. What is FastAPI, and why use it?</h2>
+<p>
+<strong>FastAPI</strong> is a Python library that does the heavy lifting of building an API for
+you. You write plain Python functions; FastAPI turns them into web endpoints. We chose it because:
+</p>
+<ul>
+  <li><strong>It uses type hints.</strong> The same annotations that help your editor also make
+      FastAPI automatically <em>validate</em> incoming data — bad input is rejected for free.</li>
+  <li><strong>It writes documentation for you.</strong> Visit <code>/docs</code> and you get an
+      interactive page to try every endpoint — no extra work.</li>
+  <li><strong>It's async-ready and fast.</strong> It can handle many requests at once.</li>
+</ul>
+
+<h2 id="bigpicture">4. The big picture: how one request flows</h2>
+<p>
+The project is split into <strong>layers</strong>. Each file has one job and only talks to the
+layer directly below it. This is the single most important idea in the whole project.
+</p>
+<div class="flow">A phone app / browser / curl
+        │  "POST /tasks  {title: 'Buy milk'}"
+        ▼
+┌─────────────────────────────────────────────┐
+│ main.py      THE API LAYER                   │  handles HTTP, status codes
+│              (FastAPI endpoints)             │
+└───────────────────┬─────────────────────────┘
+                    ▼
+┌─────────────────────────────────────────────┐
+│ services.py  THE LOGIC LAYER                 │  business rules, sorting
+│              (TaskService)                   │
+└───────────────────┬─────────────────────────┘
+                    ▼
+┌─────────────────────────────────────────────┐
+│ storage.py   THE DATA LAYER                  │  reads / writes the file
+│              (TaskRepository)                │
+└───────────────────┬─────────────────────────┘
+                    ▼
+            tasks_data.json   (the saved data)</div>
+<p>
+Supporting files sit to the side: <code>models.py</code> defines what a "Task" <em>is</em>,
+<code>schemas.py</code> defines the exact shape of JSON going in and out, and
+<code>exceptions.py</code> defines our custom error types.
+</p>
+<div class="note">
+<strong>Why bother with layers?</strong> If you later want to store tasks in a real database
+instead of a file, you only rewrite <code>storage.py</code>. Nothing else changes. Separation
+like this is what keeps bigger programs maintainable.
+</div>
+
+<h2 id="prereq">5. Before you start (prerequisites)</h2>
+<ul>
+  <li><strong>Python 3.9 or newer</strong> installed. Check with <code>python --version</code>.</li>
+  <li>A text editor — <strong>VS Code</strong> is a great free choice.</li>
+  <li>A terminal (PowerShell on Windows, or Terminal on Mac/Linux).</li>
+  <li>Basic comfort with Python: variables, functions, classes.</li>
+</ul>
+
+<h2 id="build">6. Build it from scratch, step by step</h2>
+
+<h3><span class="step">1</span>Make a project folder and a virtual environment</h3>
+<p>
+A <strong>virtual environment (venv)</strong> is a private copy of Python just for this project,
+so its libraries never clash with your other projects.
+</p>
+<pre><code>mkdir todo-api
+cd todo-api
+python -m venv .venv
+
+# activate it:
+.venv\Scripts\activate      # Windows PowerShell
+# source .venv/bin/activate # Mac / Linux</code></pre>
+<p>When active, your prompt shows <code>(.venv)</code>.</p>
+
+<h3><span class="step">2</span>Install the libraries with pip</h3>
+<p><code>pip</code> is Python's package installer. Create a file named
+<code>requirements.txt</code>:</p>
+<pre><code>fastapi==0.111.0
+uvicorn[standard]==0.30.1
+pydantic==2.7.4
+httpx==0.27.0
+pytest==8.2.2</code></pre>
+<p>Then install everything at once:</p>
+<pre><code>pip install -r requirements.txt</code></pre>
+<p>Pinning versions means anyone who installs this gets the <em>same</em> setup — no surprises.</p>
+
+<h3><span class="step">3</span>Define the data: <code>models.py</code></h3>
+<p>
+First decide what a task <em>is</em>. We use a <strong>dataclass</strong> — a shortcut for making a
+class that mainly holds data. We also use <strong>Enums</strong> so a status can only be one of a
+fixed set of values (no typos like "dnoe").
+</p>
+<pre><code>from dataclasses import dataclass, field
+from enum import Enum
+import uuid
+
+class Status(str, Enum):
+    TODO = "todo"
+    IN_PROGRESS = "in_progress"
+    DONE = "done"
+
+@dataclass
+class Task:
+    title: str
+    status: Status = Status.TODO
+    id: str = field(default_factory=lambda: uuid.uuid4().hex)
+
+    def mark_done(self):        # behaviour lives with the data (OOP)
+        self.status = Status.DONE</code></pre>
+<div class="note"><code>field(default_factory=...)</code> gives every task its own fresh ID.
+Never share one mutable default across instances.</div>
+
+<h3><span class="step">4</span>Define the API's data shapes: <code>schemas.py</code></h3>
+<p>
+<strong>Pydantic</strong> models describe exactly what JSON the API accepts and returns. FastAPI
+reads them to validate input automatically and to build the docs page.
+</p>
+<pre><code>from pydantic import BaseModel, Field
+
+class TaskCreate(BaseModel):            # what the client SENDS to create a task
+    title: str = Field(..., min_length=1, max_length=200)
+
+class TaskOut(BaseModel):               # what the API RETURNS
+    id: str
+    title: str
+    status: str</code></pre>
+<p>Keeping "how we store data" (<code>models.py</code>) separate from "what the API exposes"
+(<code>schemas.py</code>) means internal changes never accidentally leak out.</p>
+
+<h3><span class="step">5</span>Define custom errors: <code>exceptions.py</code></h3>
+<p>
+Instead of a vague <code>Exception("not found")</code>, we make meaningful error <em>types</em>.
+Later the API layer turns each type into the right HTTP status code.
+</p>
+<pre><code>class AppError(Exception):
+    http_status = 400
+
+class TaskNotFound(AppError):
+    http_status = 404
+    def __init__(self, task_id):
+        super().__init__(f"Task '{task_id}' not found.")</code></pre>
+
+<h3><span class="step">6</span>Save and load data: <code>storage.py</code></h3>
+<p>
+This layer reads and writes a JSON file — this is <strong>file handling</strong>. It also uses
+<strong>async</strong> and a lock so two requests can't corrupt the file at the same time.
+</p>
+<pre><code>import json, asyncio
+from pathlib import Path
+
+class TaskRepository:
+    def __init__(self, path="tasks_data.json"):
+        self._path = Path(path)
+        self._lock = asyncio.Lock()     # one writer at a time
+
+    def _write(self, tasks):
+        with open(self._path, "w", encoding="utf-8") as f:  # 'with' auto-closes
+            json.dump(tasks, f, indent=2)</code></pre>
+<div class="note"><strong>Async in one line:</strong> <code>async def</code> lets the server pause a
+slow task (like disk or network) and serve other requests meanwhile, instead of freezing.</div>
+
+<h3><span class="step">7</span>Add the rules: <code>services.py</code></h3>
+<p>
+The service layer holds <strong>business logic</strong> — the rules that aren't about HTTP or about
+files. For example, sorting tasks by priority, or rejecting a task titled "untitled".
+</p>
+<pre><code>class TaskService:
+    def __init__(self, repo):
+        self._repo = repo
+
+    async def create_task(self, data):
+        if data.title.strip().lower() == "untitled":
+            raise ValidationError("Title 'untitled' is not allowed.")
+        task = Task(title=data.title.strip())
+        return await self._repo.add(task)</code></pre>
+
+<h3><span class="step">8</span>Build the API: <code>main.py</code></h3>
+<p>
+Finally, the endpoints. Each is a normal <code>async def</code> function with a decorator that
+maps it to a URL and verb. FastAPI reads the type hints to validate input and shape output.
+</p>
+<pre><code>from fastapi import FastAPI, Depends, status, Response
+
+app = FastAPI(title="To-Do REST API")
+
+@app.post("/tasks", status_code=201)
+async def create_task(payload: TaskCreate):
+    task = await service.create_task(payload)
+    return TaskOut(**task.to_dict())
+
+@app.get("/tasks/{task_id}")
+async def get_task(task_id: str):
+    return TaskOut(**(await service.get_task(task_id)).to_dict())
+
+@app.delete("/tasks/{task_id}", status_code=204)
+async def delete_task(task_id: str):
+    await service.delete_task(task_id)
+    return Response(status_code=204)   # 204 = success, no body</code></pre>
+<p>
+One <strong>exception handler</strong> catches every <code>AppError</code> and converts it into a
+clean JSON error with the right status code — so the logic and storage layers never need to know
+anything about HTTP.
+</p>
+
+<h2 id="run">7. Run it and try it out</h2>
+<pre><code>uvicorn main:app --reload</code></pre>
+<p><code>uvicorn</code> is the server that runs the app. <code>main:app</code> means "the
+<code>app</code> object inside <code>main.py</code>." <code>--reload</code> restarts it whenever you
+edit code.</p>
+<p>Then, three ways to try it:</p>
+<ul>
+  <li><strong>Interactive docs:</strong> open <code>http://127.0.0.1:8000/docs</code> and click
+      "Try it out" on any endpoint.</li>
+  <li><strong>Command line:</strong>
+      <pre><code>curl -X POST http://127.0.0.1:8000/tasks -H "Content-Type: application/json" -d "{\"title\": \"Buy milk\"}"</code></pre></li>
+  <li><strong>Automated tests:</strong> <code>pytest -v</code> runs the whole app in memory and
+      checks every endpoint.</li>
+</ul>
+
+<h2 id="concepts">8. Where each Python concept shows up</h2>
+<table>
+  <tr><th>Concept</th><th>Where to see it</th></tr>
+  <tr><td>Syntax</td><td>f-strings, list comprehensions, <code>with</code> blocks — throughout</td></tr>
+  <tr><td>OOP</td><td>Classes with data + methods: <code>Task</code>, <code>TaskService</code>, error classes</td></tr>
+  <tr><td>Functions</td><td>Every service method and endpoint; small, single-purpose</td></tr>
+  <tr><td>Modules</td><td>The project split into files; <code>from models import Task</code></td></tr>
+  <tr><td>Virtual environments</td><td>Step 1 — <code>python -m venv .venv</code></td></tr>
+  <tr><td>pip</td><td>Step 2 — <code>pip install -r requirements.txt</code></td></tr>
+  <tr><td>Exception handling</td><td><code>exceptions.py</code> + the global handler in <code>main.py</code></td></tr>
+  <tr><td>File handling</td><td><code>storage.py</code> — <code>open()</code>, <code>json.load/dump</code></td></tr>
+  <tr><td>Async basics</td><td><code>async def</code> endpoints + <code>asyncio.Lock</code></td></tr>
+  <tr><td>Type hints</td><td>Everywhere; they drive validation and docs</td></tr>
+  <tr><td>Dataclasses</td><td><code>@dataclass class Task</code> in <code>models.py</code></td></tr>
+</table>
+
+<h2 id="errors">9. Common errors and how to fix them</h2>
+
+<h3>"uvicorn is not recognized" / "command not found"</h3>
+<p>The venv isn't active or deps aren't installed. Re-activate the venv and run
+<code>pip install -r requirements.txt</code>. You can also use <code>python -m uvicorn main:app --reload</code>.</p>
+
+<h3>"ModuleNotFoundError: No module named 'main'"</h3>
+<p>You're not inside the project folder. <code>cd</code> into it first, then run the command.</p>
+
+<div class="warn">
+<h3>"AssertionError: Status code 204 must not have a response body"</h3>
+<p>This one is easy to hit. A <code>204 No Content</code> response is not allowed to return a body.
+If you annotate the delete function with <code>-&gt; None</code>, FastAPI treats that as a body and
+complains. <strong>Fix:</strong> remove the <code>-&gt; None</code> annotation and return an explicit
+<code>Response(status_code=204)</code> instead.</p>
+</div>
+
+<h2 id="next">10. What to build next</h2>
+<ul>
+  <li>Add <code>PUT /tasks/{id}</code> to fully replace a task.</li>
+  <li>Add pagination to the list endpoint (<code>?limit=</code>, <code>?offset=</code>).</li>
+  <li>Swap the JSON file for a real database (SQLite via <code>aiosqlite</code>) — notice only
+      <code>storage.py</code> changes.</li>
+  <li>Add user accounts and login (authentication).</li>
+</ul>
+
+<footer>
+To-Do REST API — Beginner's Technical Guide. Generated as a companion to the project in
+<code>D:\Projects\Python Sample project</code>. Open in a browser and press Ctrl+P → "Save as PDF"
+to export.
+</footer>
+
+</body>
+</html>
